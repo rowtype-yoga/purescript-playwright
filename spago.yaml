@@ -1,0 +1,21 @@
+package:
+  name: playwright
+  dependencies:
+    - effect: ">=4.0.0 <5.0.0"
+    - foreign: ">=7.0.0 <8.0.0"
+    - js-promise: ">=1.0.0 <2.0.0"
+    - nullable: ">=6.0.0 <7.0.0"
+    - prelude: ">=6.0.1 <7.0.0"
+  publish:
+    version: 0.0.1
+    license: MIT
+    include:
+      - package.json
+      - LICENSE
+    location:
+      githubOwner: rowtype-yoga
+      githubRepo: purescript-playwright
+
+workspace:
+  packageSet:
+    registry: 77.3.1

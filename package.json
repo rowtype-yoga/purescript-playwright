@@ -1,0 +1,11 @@
+{
+  "name": "purescript-playwright",
+  "version": "0.0.1",
+  "license": "MIT",
+  "repository": "github:rowtype-yoga/purescript-playwright",
+  "private": true,
+  "type": "module",
+  "peerDependencies": {
+    "@playwright/test": "^1.60.0"
+  }
+}

@@ -1,11 +1,33 @@
 {
   "name": "purescript-playwright",
   "version": "0.0.1",
-  "license": "MIT",
-  "repository": "github:rowtype-yoga/purescript-playwright",
-  "private": true,
+  "description": "PureScript bindings for Playwright",
   "type": "module",
-  "peerDependencies": {
-    "@playwright/test": "^1.60.0"
-  }
+  "dependencies": {
+    "@playwright/test": "~1.60.0",
+    "playwright": "~1.60.0"
+  },
+  "devDependencies": {
+    "purescript": "0.15.16",
+    "spago": "^1.0.3"
+  },
+  "scripts": {
+    "build": "spago build",
+    "test": "bun run build && playwright test",
+    "test:install": "playwright install chromium"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rowtype-yoga/purescript-playwright.git"
+  },
+  "keywords": [
+    "purescript",
+    "playwright"
+  ],
+  "author": "Vladimir Kalnitsky <klntsky@gmail.com>",
+  "license": "BSD-3-Clause",
+  "bugs": {
+    "url": "https://github.com/rowtype-yoga/purescript-playwright/issues"
+  },
+  "homepage": "https://github.com/rowtype-yoga/purescript-playwright#readme"
 }

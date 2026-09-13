@@ -1,3 +1,7 @@
-import { test as register } from '@playwright/test';
+import { test } from "@playwright/test";
 
-export const test = name => run => () => register(name, ({ page }) => run(page)());
+export const test_ = name => run => () => {
+  test(name, async ({ page }) => {
+    await run(page)();
+  });
+};

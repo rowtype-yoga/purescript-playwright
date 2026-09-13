@@ -1,7 +1,12 @@
-/.jj/
-/.spago/
+/bower_components/
 /node_modules/
+/.pulp-cache/
 /output/
-/output-es/
-/spago.lock
-.DS_Store
+/generated-docs/
+/.psc-package/
+/.psc*
+/.purs*
+/.psa*
+/.spago/
+/test-results/
+/playwright-report/

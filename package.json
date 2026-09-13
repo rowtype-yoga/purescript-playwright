@@ -2,22 +2,23 @@
   "name": "purescript-playwright",
   "version": "0.0.1",
   "description": "PureScript bindings for Playwright",
-  "main": "index.js",
-  "directories": {
-    "test": "test"
-  },
+  "type": "module",
   "dependencies": {
-    "bower": "^1.8.8",
-    "playwright": "^1.3.0",
-    "pulp": "^15.0.0"
+    "@playwright/test": "~1.60.0",
+    "playwright": "~1.60.0"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "purescript": "0.15.16",
+    "spago": "^1.0.3"
+  },
   "scripts": {
-    "test": "pulp test"
+    "build": "spago build",
+    "test": "bun run build && playwright test",
+    "test:install": "playwright install chromium"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/klntsky/purescript-playwright.git"
+    "url": "git+https://github.com/i-am-the-slime/purescript-playwright.git"
   },
   "keywords": [
     "purescript",
@@ -26,7 +27,7 @@
   "author": "Vladimir Kalnitsky <klntsky@gmail.com>",
   "license": "BSD-3-Clause",
   "bugs": {
-    "url": "https://github.com/klntsky/purescript-playwright/issues"
+    "url": "https://github.com/i-am-the-slime/purescript-playwright/issues"
   },
-  "homepage": "https://github.com/klntsky/purescript-playwright#readme"
+  "homepage": "https://github.com/i-am-the-slime/purescript-playwright#readme"
 }

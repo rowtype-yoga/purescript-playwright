@@ -2,19 +2,23 @@ name: CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [master]
   pull_request:
-    branches: [ master ]
+    branches: [master]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - name: Run tests
-        run: |
-          PATH="$PATH:./node_modules/.bin/"
-          npm install
-          npm install spago purescript
-          spago test
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+      - name: Build and run browser regressions
+        run: bun run test

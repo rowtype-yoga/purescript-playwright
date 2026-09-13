@@ -18,30 +18,15 @@
  *
  * effectfulGetter('close', 0, identity);
  */
- function effectfulGetter (property, argsCount, effectRunnerWrapper) {
-  const args = [];
+function effectfulGetter(property, argsCount, effectRunnerWrapper) {
   return object => {
-      function effectRunner () {
-          return object[property].apply(object, args);
+    function collect(args) {
+      if (args.length === argsCount) {
+        return effectRunnerWrapper(() => object[property].apply(object, args));
       }
-
-      const affectRunner = effectRunnerWrapper(effectRunner);
-
-      function chooseNext () {
-          return argsCount > 0 ? argsConsumer : affectRunner;
-      }
-
-      function argsConsumer (arg) {
-          if (argsCount == 0) {
-              return affectRunner;
-          } else {
-              args.push(arg);
-              argsCount--;
-              return chooseNext();
-          }
-      }
-
-      return chooseNext();
+      return argument => collect([...args, argument]);
+    }
+    return collect([]);
   };
 }
 

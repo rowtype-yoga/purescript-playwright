@@ -1,183 +1,128 @@
 module Test.Main where
 
--- import Control.Monad.Except (runExcept)
--- import Data.Either (isLeft)
--- import Data.Maybe (Maybe(..))
--- import Effect (Effect)
--- import Effect.Aff (launchAff_, try)
--- import Effect.Class (liftEffect)
--- import Effect.Console as Console
--- import Effect.Ref as Ref
--- import Foreign as Foreign
--- import Node.Encoding as Encoding
--- import Node.FS.Aff as FS
--- import Node.Stream as Stream
--- import Playwright
--- import Playwright.ConsoleMessage as ConsoleMessage
--- import Playwright.Dialog as Dialog
--- import Playwright.Download as Download
--- import Playwright.Event (on)
--- import Playwright.Event as Event
--- import Prelude
--- import Test.Unit (suite, test)
--- import Test.Unit.Assert as Assert
--- import Test.Unit.Main (runTest)
--- import TestUtils (cwd, isNull, testClickEvent, withBrowser, withBrowserPage)
--- import Untagged.Union (fromOneOf)
+import Prelude
 
--- static :: String -> URL
--- static file =
---   URL $ "file://" <> cwd <> "/test/static/" <> file
+import Control.Monad.Error.Class (throwError)
+import Control.Monad.Except (runExcept)
+import Data.Either (Either(..), isLeft)
+import Effect (Effect)
+import Effect.Aff (Aff, bracket, try)
+import Effect.Class (liftEffect)
+import Effect.Exception (error)
+import Foreign (readBoolean, readInt, unsafeToForeign)
+import Playwright as Playwright
+import Playwright.Locator as Locator
+import Playwright.Test (test)
 
--- main :: Effect Unit
--- main = runTest do
---   let
---    hello = static "hello.html"
---    index = static "index.html"
---   suite "browser" do
---     test "launch, close" do
---       browser <- launch chromium {}
---       close browser
---     test "close/isClosed" do
---       withBrowserPage hello
---         \page -> do
---           Assert.assertFalse "new page is closed" =<<
---             liftEffect (isClosed page)
---           close page
---           Assert.assert "page is not closed" =<< liftEffect (isClosed page)
---     test "version" do
---       withBrowser
---         \browser -> do
---           v <- liftEffect $ version browser
---           Assert.assert "version is empty" (v /= "")
---     test "url" do
---       withBrowserPage hello
---         \page -> do
---           Assert.equal hello =<< liftEffect (url page)
---     test "screenshot" do
---       withBrowserPage hello
---         \page -> do
---           void $ screenshot page { path: "screenshot.png" }
---           FS.unlink "screenshot.png"
---     test "textContent" do
---       withBrowserPage hello
---         \page -> do
---           text <- textContent page (Selector "body")
---           Assert.equal (Just "hello\n") (fromOneOf text)
---     test "mainFrame" do
---       withBrowserPage hello
---         \page -> do
---           frame <- liftEffect $ mainFrame page
---           frameName <- liftEffect $ name frame
---           Assert.equal "" frameName
---     test "click" do
---       withBrowserPage index $ testClickEvent "click" click
---     test "dblclick" do
---       withBrowserPage index $ testClickEvent "dblclick" dblclick
---     test "waitForSelector" do
---       withBrowserPage hello
---         \page -> do
---           void $ waitForSelector page (Selector "body") {}
---           res <- try $ waitForSelector page (Selector "nonexistent") { timeout: 100 }
---           Assert.assert "waitForSelector fails when no element" $
---             isLeft res
---     test "waitForFunction" do
---       withBrowserPage hello
---         \page -> do
---           void $ evaluate page
---             "setTimeout(() => document.body.textContent += 'uniqstring', 1)"
---           void $ waitForFunction
---             page
---             "document.body.textContent.includes('uniqstring')"
---             { timeout: 5000, polling: 100 }
---   suite "FFI" do
---     test "exposeBinding" do
---       withBrowserPage hello \page -> do
---         ref <- liftEffect $ Ref.new Nothing
---         frgnRef <- liftEffect $ Ref.new Nothing
---         exposeBinding page "hi_ffi"
---           (
---             \({frame}) frgn -> do
---               url <- liftEffect $ url frame
---               liftEffect do
---                 Console.log "hi"
---                 Ref.write (Just frgn) frgnRef
---                 Ref.write (Just url) ref
---           )
---         void $ evaluate page "hi_ffi(12);"
---         waitForTimeout page 100
---         mbUrl <- liftEffect $ Ref.read ref
---         mbForeign <- liftEffect $ Ref.read frgnRef
---         Assert.equal (Just hello) mbUrl
---         Assert.assert "exposeBinding is not able to accept an argument" $
---           pure (pure 12) == (runExcept <<< Foreign.readInt <$> mbForeign)
---   suite "events" do
---     test "console" do
---       withBrowserPage hello
---         \page -> do
---           messageRef <- liftEffect $ Ref.new Nothing
---           liftEffect $ on Event.console page $ \cslMessage -> do
---             realMessage <- ConsoleMessage.text cslMessage
---             Ref.write (Just realMessage) messageRef
---           void $ evaluate page
---             """
---             console.log('hi');
---             """
---           realMessage <- liftEffect $ Ref.read messageRef
---           Assert.equal (Just "hi") realMessage
---     test "console: ConsoleMessageType" do
---       withBrowserPage hello
---         \page -> do
---           typeRef <- liftEffect $ Ref.new Nothing
---           liftEffect $ on Event.console page $ \cslMessage -> do
---             realType <- ConsoleMessage.type' cslMessage
---             Ref.write (Just realType) typeRef
---           void $ evaluate page
---             """
---             console.debug('hi');
---             """
---           realType <- liftEffect $ Ref.read typeRef
---           Assert.equal (Just ConsoleMessage.Debug) realType
---     test "download" do
---       withBrowserPage hello
---         \page -> do
---           downloadRef <- liftEffect $ Ref.new Nothing
---           liftEffect $ on Event.download page $ \download -> launchAff_ do
---             fname <- liftEffect $ Download.suggestedFilename download
---             Assert.equal "hello.txt" fname
---             mbStream <- Download.createReadStream download
---             failureStatus <- Download.failure download
---             Assert.equal true (isNull failureStatus)
---             case mbStream of
---               Nothing -> Assert.assert "Unable to get stream" false
---               Just stream -> do
---                 liftEffect $ Stream.onDataString stream Encoding.UTF8 $ \string -> do
---                   Ref.write (Just string) downloadRef
---           void $ evaluate page
---             """
---             function download(filename, text) {
---               var element = document.createElement('a');
---               element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
---               element.setAttribute('download', filename);
---               document.body.appendChild(element);
---               element.click();
---               document.body.removeChild(element);
---             }
---             download("hello.txt","hiiii");
---             """
---           waitForTimeout page 100
---           downloadContent <- liftEffect $ Ref.read downloadRef
---           Assert.equal (Just "hiiii") downloadContent
---     test "dialog" do
---       withBrowserPage hello
---         \page -> do
---           liftEffect $ on Event.dialog page $ \dialog -> launchAff_ do
---             defaultValue <- liftEffect $ Dialog.defaultValue dialog
---             Assert.equal "hello" defaultValue
---             message <- liftEffect $ Dialog.message dialog
---             Assert.equal "hi" message
---             Dialog.dismiss dialog
---           void $ evaluate page
---             """
---             prompt("hi", "hello");
---             """
+assert :: String -> Boolean -> Aff Unit
+assert message condition = unless condition $ throwError $ error message
+
+assertBrowser :: Playwright.Page -> String -> Aff Unit
+assertBrowser page expression = do
+  result <- Playwright.evaluate page expression
+  assert expression $ runExcept (readBoolean result) == Right true
+
+main :: Effect Unit
+main = do
+  test "method applications isolate arguments across pages and reusable prefixes" \first ->
+    bracket (Playwright.launch Playwright.chromium { args: [] :: Array String }) Playwright.close \browser -> do
+      second <- Playwright.newPage browser {}
+      let
+        firstURL = Playwright.URL "data:text/html,<title>First</title><button onclick=\"document.title='Clicked'\">Apply</button>"
+        secondURL = Playwright.URL "data:text/html,<title>Second</title><button onclick=\"document.title='Changed'\">Apply</button>"
+        navigateFirst = Playwright.goto first
+        firstDestination = navigateFirst firstURL
+        firstNavigation = firstDestination {}
+        navigateSecond = Playwright.goto second
+      void firstNavigation
+      void $ navigateSecond secondURL {}
+      assert "first page receiver" =<< (eq "First" <$> Playwright.title first)
+      assert "second page receiver" =<< (eq "Second" <$> Playwright.title second)
+      void $ navigateFirst secondURL {}
+      assert "reused receiver prefix takes new arguments" =<< (eq "Second" <$> Playwright.title first)
+      void $ firstDestination {}
+      assert "reused destination prefix retains its arguments" =<< (eq "First" <$> Playwright.title first)
+      let
+        findFirst = Locator.locator first
+        findSecond = Locator.locator second
+        findButton = Locator.getByRole first "button"
+      firstButton <- liftEffect $ findFirst (Playwright.Selector "button")
+      secondButton <- liftEffect $ findSecond (Playwright.Selector "button")
+      firstAgain <- liftEffect $ findFirst (Playwright.Selector "text=Apply")
+      byRole <- liftEffect $ findButton { name: "Apply", exact: true }
+      byRoleAgain <- liftEffect $ findButton { name: "Apply", exact: false }
+      Locator.click firstButton {}
+      Locator.click secondButton {}
+      Locator.click firstAgain {}
+      Locator.click byRole {}
+      Locator.click byRoleAgain {}
+      assert "locator keeps first receiver" =<< (eq "Clicked" <$> Playwright.title first)
+      assert "locator keeps second receiver" =<< (eq "Changed" <$> Playwright.title second)
+      void firstNavigation
+      assert "repeated completed Aff retains its arguments" =<< (eq "First" <$> Playwright.title first)
+      assert "Effect method keeps first receiver" =<< (eq firstURL <$> liftEffect (Playwright.url first))
+      assert "Effect method keeps second receiver" =<< (eq secondURL <$> liftEffect (Playwright.url second))
+
+  test "native properties and events remain separately ordered locator actions" \page -> do
+    void $ Playwright.goto page (Playwright.URL "data:text/html,<input id='text'><input id='check' type='checkbox'><select><option value='a'>A</option><option value='b'>B</option></select>") {}
+    void $ Playwright.evaluate page
+      """
+      (() => {
+        const input = document.querySelector('#text');
+        globalThis.events = [];
+        Object.defineProperty(input, 'value', {
+          get() { return Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get.call(this); },
+          set() { throw new Error('own setter must not run'); }
+        });
+        document.body.addEventListener('input', event => globalThis.events.push(event.target.value));
+      })()
+    """
+    input <- liftEffect $ Locator.locator page (Playwright.Selector "#text")
+    checkbox <- liftEffect $ Locator.getByRole page "checkbox" {}
+    select <- liftEffect $ Locator.getByRole page "combobox" {}
+    let
+      setValue = Locator.setNativeProperty input "HTMLInputElement" "value"
+      setChecked = Locator.setChecked checkbox
+      selectValue = Locator.selectOption select
+    setValue $ unsafeToForeign "first"
+    assertBrowser page "document.querySelector('#text').value === 'first' && events.length === 0"
+    Locator.dispatchEvent input "input" { bubbles: true }
+    setValue $ unsafeToForeign "second"
+    assertBrowser page "document.querySelector('#text').value === 'second' && JSON.stringify(events) === '[\"first\"]'"
+    Locator.dispatchEvent input "input" { bubbles: true }
+    assertBrowser page "JSON.stringify(events) === '[\"first\",\"second\"]'"
+    setChecked true {}
+    assertBrowser page "document.querySelector('#check').checked"
+    setChecked false {}
+    assertBrowser page "!document.querySelector('#check').checked"
+    selected <- selectValue "b" {}
+    assert "selected option result" $ selected == [ "b" ]
+    assertBrowser page "document.querySelector('select').value === 'b'"
+    selectedAgain <- selectValue "a" {}
+    assert "reused option selection" $ selectedAgain == [ "a" ]
+    assertBrowser page "document.querySelector('select').value === 'a'"
+
+  test "named effects wait for readiness and await completion or rejection" \page -> do
+    void $ Playwright.evaluate page
+      """
+      (() => {
+        globalThis.runEffect = false;
+        setTimeout(() => {
+          globalThis.runEffect = value => () => new Promise(resolve => {
+            setTimeout(() => { document.title = value; resolve(value.length); }, 0);
+          });
+          globalThis.failEffect = value => () => Promise.reject(new Error(value));
+        }, 0);
+      })()
+    """
+    Playwright.waitForGlobalFunction page "runEffect"
+    let runEffect = Playwright.evaluateEffect page "runEffect"
+    result <- runEffect $ unsafeToForeign "Completed"
+    assert "Effect promise result is returned" $ runExcept (readInt result) == Right 9
+    assert "Effect promise is awaited" =<< (eq "Completed" <$> Playwright.title page)
+    void $ runEffect $ unsafeToForeign "Repeated"
+    assert "named Effect prefix is reusable" =<< (eq "Repeated" <$> Playwright.title page)
+    failure <- try $ Playwright.evaluateEffect page "failEffect" $ unsafeToForeign "expected rejection"
+    assert "browser rejection reaches Aff" $ isLeft failure
+    missing <- try $ Playwright.evaluateEffect page "missingEffect" $ unsafeToForeign {}
+    assert "missing global reaches Aff" $ isLeft missing

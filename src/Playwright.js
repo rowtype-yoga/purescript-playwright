@@ -9,3 +9,17 @@ export const exposeBinding_ = x => name => cb => opts => () => {
     opts
   )
 }
+
+export const waitForGlobalFunction_ = page => name => async () => {
+  const handle = await page.waitForFunction(
+    name => typeof globalThis[name] === "function",
+    name
+  );
+  await handle.dispose();
+};
+
+export const evaluateEffect_ = page => name => argument => () =>
+  page.evaluate(
+    ({ name, argument }) => globalThis[name](argument)(),
+    { name, argument }
+  );

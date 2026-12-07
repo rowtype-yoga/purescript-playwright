@@ -14,6 +14,7 @@ module Playwright
   , innerText
   , isClosed
   , keyboard
+  , mouse
   , mainFrame
   , name
   , query
@@ -179,6 +180,9 @@ isClosed = effCall "isClosed" \_ -> isClosed
 
 keyboard :: Page -> Effect Keyboard
 keyboard = effProp "keyboard"
+
+mouse :: Page -> Effect Mouse
+mouse = effProp "mouse"
 
 mainFrame :: Page -> Effect Frame
 mainFrame = effCall "mainFrame" \_ -> mainFrame

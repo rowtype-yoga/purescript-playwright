@@ -32,10 +32,13 @@ down
   -> Aff Unit
 down = affCall "down" \_ -> down
 
+-- | Moves the pointer to `x`, `y` (CSS pixels from the page's top left), in `steps` moves.
 move
   :: forall o
   .  Castable o MouseMoveOptions
   => Mouse
+  -> Number
+  -> Number
   -> o
   -> Aff Unit
 move = affCall "move" \_ -> move

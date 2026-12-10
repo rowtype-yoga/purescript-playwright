@@ -6,12 +6,14 @@ import Control.Monad.Error.Class (throwError)
 import Control.Monad.Except (runExcept)
 import Data.Either (Either(..), isLeft)
 import Effect (Effect)
-import Effect.Aff (Aff, bracket, try)
+import Effect.Aff (Aff, bracket, launchAff_, try)
 import Effect.Class (liftEffect)
 import Effect.Exception (error)
 import Foreign (readBoolean, readInt, unsafeToForeign)
 import Playwright as Playwright
 import Playwright.Locator as Locator
+import Playwright.Route as Route
+import Playwright.Data (URL(..))
 import Playwright.Test (test)
 
 assert :: String -> Boolean -> Aff Unit
@@ -126,3 +128,13 @@ main = do
     assert "browser rejection reaches Aff" $ isLeft failure
     missing <- try $ Playwright.evaluateEffect page "missingEffect" $ unsafeToForeign {}
     assert "missing global reaches Aff" $ isLeft missing
+
+  test "routed requests are answered by the test, or let through" \page -> do
+    Route.route page "http://lektor.test/**" \request -> launchAff_ do
+      URL address <- Route.requestUrl request # liftEffect
+      if address == "http://lektor.test/page" then Route.fulfill request { status: 200, contentType: "text/html", body: "<title>Routed</title><script type=\"module\">import { answer } from \"/answer.js\"; document.title = document.title + \" \" + answer;</script>" }
+      else if address == "http://lektor.test/answer.js" then Route.fulfill request { status: 200, contentType: "text/javascript", body: "export const answer = 42;" }
+      else Route.continue request
+    void $ Playwright.goto page (URL "http://lektor.test/page") {}
+    void $ Playwright.waitForFunction page "document.title === 'Routed 42'" {}
+    assert "the page and its module came from the routes" =<< (eq "Routed 42" <$> Playwright.title page)

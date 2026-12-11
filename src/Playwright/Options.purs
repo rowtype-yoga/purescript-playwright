@@ -42,6 +42,7 @@ type ScreenshotOptions =
   , quality :: Opt Number
   , omitBackground :: Opt Boolean
   , fullPage :: Opt Boolean
+  , clip :: Opt { x :: Number, y :: Number, width :: Number, height :: Number }
   , timeout :: Opt Milliseconds
   }
 
@@ -56,6 +57,7 @@ type NewpageOptions =
   , ignoreHTTPSErrors :: Opt Boolean
   , bypassCSP :: Opt Boolean
   , viewport :: Opt (Null |+| { width :: Int, height :: Int })
+  , deviceScaleFactor :: Opt Number
   }
 
 type GoOptions =

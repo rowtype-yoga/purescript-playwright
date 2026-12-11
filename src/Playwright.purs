@@ -43,6 +43,8 @@ module Playwright
   , setViewportSize
   , title
   , exposeBinding
+  , ColorScheme(..)
+  , emulateColorScheme
   , module Playwright.Data
   , module Playwright.Options
   ) where
@@ -447,6 +449,19 @@ waitForGlobalFunction page functionName =
 evaluateEffect :: Page -> String -> Foreign -> Aff Foreign
 evaluateEffect page functionName argument =
   toAffE $ evaluateEffect_ page functionName argument
+
+-- | Which colours the page asks for in `prefers-color-scheme`, as the system would tell it.
+data ColorScheme = LightColors | DarkColors
+
+-- | The page from now on sees `prefers-color-scheme` as given (`page.emulateMedia`).
+emulateColorScheme :: Page -> ColorScheme -> Aff Unit
+emulateColorScheme page scheme =
+  toAffE $ emulateMedia_ page { colorScheme: schemeName scheme }
+  where
+  schemeName LightColors = "light"
+  schemeName DarkColors = "dark"
+
+foreign import emulateMedia_ :: Page -> { colorScheme :: String } -> Effect (Promise Unit)
 
 foreign import waitForGlobalFunction_ :: Page -> String -> Effect (Promise Unit)
 

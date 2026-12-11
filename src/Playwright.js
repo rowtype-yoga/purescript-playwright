@@ -10,6 +10,8 @@ export const exposeBinding_ = x => name => cb => opts => () => {
   )
 }
 
+export const emulateMedia_ = page => options => () => page.emulateMedia(options);
+
 export const waitForGlobalFunction_ = page => name => async () => {
   const handle = await page.waitForFunction(
     name => typeof globalThis[name] === "function",
